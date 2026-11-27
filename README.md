@@ -62,9 +62,9 @@ Docker：`docker compose up --build`（见 `docker-compose.yml`）。
 
 ## Testing & CI / 测试与 CI
 
-**EN:** `cd backend && pytest -v` (34+ test cases). CI on push/PR to `main` runs Ruff lint, pytest against a PostgreSQL service, and a frontend build with Node 20. See `.github/workflows/ci.yml`.
+**EN:** `cd backend && pytest -v` (61 test functions across 4 test modules). CI on push/PR to `main` runs Ruff lint, pytest against a PostgreSQL service, and a frontend build with Node 20. See `.github/workflows/ci.yml`.
 
-**中文:** `cd backend && pytest -v`（34+ 个测试用例）。推送到 `main` 或向其提 PR 时，CI 会运行 Ruff 检查、连接 PostgreSQL 服务执行 pytest，并用 Node 20 构建前端。见 `.github/workflows/ci.yml`。
+**中文:** `cd backend && pytest -v`（4 个测试模块共 61 个测试函数）。推送到 `main` 或向其提 PR 时，CI 会运行 Ruff 检查、连接 PostgreSQL 服务执行 pytest，并用 Node 20 构建前端。见 `.github/workflows/ci.yml`。
 
 ## Deployment / 部署
 
