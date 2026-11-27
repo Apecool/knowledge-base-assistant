@@ -1,45 +1,36 @@
-# 知识库助手 (Knowledge Base Assistant)
+# Knowledge Base Assistant / 知识库助手
 
-基于 FastAPI + Vue 3 的 RAG 知识管理应用，支持多格式文档上传、语义搜索、多轮对话和流式 SSE 输出。
+> **EN** — RAG knowledge management app: multi-format document upload, semantic search, multi-turn chat, and SSE streaming responses.
+> **中文** — 基于 FastAPI + Vue 3 的 RAG 知识管理应用：多格式文档上传、语义搜索、多轮对话与 SSE 流式输出。
 
-## 项目结构
+## Overview / 项目概览
 
-```
-knowledge-base-assistant/
-├── backend/                       # FastAPI 后端
-│   ├── app/
-│   │   ├── api/v1/
-│   │   │   ├── knowledge.py       # 知识库 CRUD + 文件上传解析
-│   │   │   ├── search.py          # 全文搜索 + 语义搜索 (RAG)
-│   │   │   ├── chat.py            # 多轮对话 + SSE 流式输出
-│   │   │   └── auth.py            # JWT 注册/登录
-│   │   ├── models/                # SQLAlchemy 数据模型
-│   │   ├── schemas/               # Pydantic 请求/响应模式
-│   │   ├── services/
-│   │   │   ├── langchain_rag.py   # RAG 编排 (检索 + 重排序 + 缓存)
-│   │   │   ├── embedding_service.py # TF-IDF 嵌入 (零下载, 离线)
-│   │   │   ├── vector_store.py    # ChromaDB 向量存储
-│   │   │   ├── document_parser.py # 文档解析 (标题/表格感知分块)
-│   │   │   ├── file_parser.py     # 文件解析 (.txt/.md/.pdf/.docx)
-│   │   │   ├── chat_memory.py     # 多轮对话会话管理
-│   │   │   ├── semantic_cache.py  # 语义缓存
-│   │   │   └── reranker.py        # Cross-encoder 重排序
-│   │   └── utils/logger.py        # 结构化日志 + 请求链路追踪
-│   ├── tests/                     # pytest 测试 (34+ 用例)
-│   └── requirements.txt
-├── frontend/                      # Vue 3 + Vite + TailwindCSS
-│   └── src/
-│       ├── api/                   # Axios API 封装 (含 SSE 解析)
-│       ├── components/            # SFC 组件
-│       ├── pages/                 # 5 个页面 (含 Chat 页)
-│       ├── stores/                # Pinia 状态管理
-│       └── types/                 # TypeScript 类型定义
-└── docker-compose.yml
-```
+**EN:** Full-stack application with a FastAPI backend and a Vue 3 frontend. Documents are parsed and chunked, embedded with local TF-IDF (zero download), stored in ChromaDB, and retrieved through a semantic cache and reranker pipeline. Chat responses stream over SSE.
 
-## 快速开始
+**中文:** FastAPI 后端 + Vue 3 前端的全栈应用。文档解析分块后用本地 TF-IDF 嵌入（零下载）存入 ChromaDB，检索经过语义缓存与重排序；对话通过 SSE 流式输出。
 
-### 后端
+## Stack / 技术栈
+
+| Layer | EN | 中文 |
+|---|---|---|
+| Backend | FastAPI, SQLAlchemy 2, Alembic, Pydantic 2, ChromaDB, LangChain, PyMuPDF, python-docx | FastAPI、SQLAlchemy 2、Alembic、Pydantic 2、ChromaDB、LangChain、PyMuPDF、python-docx |
+| Frontend | Vue 3, Vite 5, TypeScript, Pinia, Vue Router, TailwindCSS 4 | Vue 3、Vite 5、TypeScript、Pinia、Vue Router、TailwindCSS 4 |
+| Infra | PostgreSQL (SQLite for local dev), Docker, GitHub Actions | PostgreSQL（本地开发用 SQLite）、Docker、GitHub Actions |
+
+## Features / 功能
+
+- **EN:** JWT auth; knowledge-base CRUD; .txt/.md/.pdf/.docx parsing; full-text + semantic search; multi-turn chat memory; semantic cache (threshold >0.95); cross-encoder reranking; request tracing with trace IDs.
+- **中文:** JWT 认证；知识库 CRUD；.txt/.md/.pdf/.docx 解析；全文 + 语义搜索；多轮对话记忆；语义缓存（阈值 >0.95）；cross-encoder 重排序；带 trace ID 的请求链路追踪。
+
+## Architecture / 架构
+
+**EN:** `backend/app/` — `api/v1/` (auth, knowledge, search, chat), `models/` (SQLAlchemy), `schemas/` (Pydantic), `services/` (RAG orchestration, embeddings, vector store, parsers, cache, reranker), `utils/` (logging). Frontend lives in `frontend/src/` (api, components, pages, stores, types).
+
+**中文:** `backend/app/` — `api/v1/`（认证、知识库、搜索、对话）、`models/`（SQLAlchemy）、`schemas/`（Pydantic）、`services/`（RAG 编排、嵌入、向量库、解析、缓存、重排序）、`utils/`（日志）。前端在 `frontend/src/`（api、components、pages、stores、types）。
+
+## Quick start / 快速开始
+
+### Backend / 后端
 
 ```bash
 cd backend
@@ -49,7 +40,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-### 前端
+### Frontend / 前端
 
 ```bash
 cd frontend
@@ -57,75 +48,34 @@ npm install
 npm run dev
 ```
 
-浏览器打开 http://localhost:5173
+Open http://localhost:5173 — `/api` is proxied to port 8000.
+打开 http://localhost:5173 —— `/api` 代理到 8000 端口。
 
-## RAG 语义搜索架构
+Docker: `docker compose up --build` (see `docker-compose.yml`).
+Docker：`docker compose up --build`（见 `docker-compose.yml`）。
 
-```
-用户提问 → 语义缓存查询 (阈值 >0.95 直接返回)
-                ↓ miss
-      TF-IDF 本地嵌入 (128维, 零下载)
-                ↓
-      ChromaDB 余弦相似度检索 (Top-20)
-                ↓
-      Cross-encoder 重排序 (Top-5)
-                ↓
-      ChatSession 多轮历史拼接
-                ↓
-      LLM 生成 (DeepSeek/OpenAI) 或 SSE 流式输出
-```
+## Configuration / 配置
 
-## API 接口
+**EN:** Copy `backend/.env.example` to `backend/.env` and fill in your own values. All checked-in values are placeholders. Set `DATABASE_URL`, `SECRET_KEY`, and an LLM provider key (`OPENAI_API_KEY` or `DEEPSEEK_API_KEY`) as needed; monitoring DSNs/tokens are optional.
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/v1/auth/register` | 用户注册 |
-| POST | `/api/v1/auth/login` | 用户登录 |
-| GET | `/api/v1/knowledge/` | 分页查询知识列表 |
-| POST | `/api/v1/knowledge/` | 创建知识条目 |
-| POST | `/api/v1/knowledge/parse-file` | **上传解析文件 (不保存)** |
-| POST | `/api/v1/knowledge/upload` | 上传文件并直接保存 |
-| GET | `/api/v1/knowledge/{id}` | 获取知识详情 |
-| PUT | `/api/v1/knowledge/{id}` | 更新知识条目 |
-| DELETE | `/api/v1/knowledge/{id}` | 删除知识条目 |
-| GET | `/api/v1/search/?q=xxx` | 全文搜索 (SQL LIKE) |
-| GET | `/api/v1/search/semantic?q=xxx` | **语义搜索 (RAG)** |
-| POST | `/api/v1/search/reindex` | 批量重新索引 |
-| POST | `/api/v1/chat/` | 非流式多轮对话 |
-| POST | `/api/v1/chat/stream` | **SSE 流式对话** |
-| GET | `/api/v1/chat/sessions` | 会话列表 |
-| GET | `/api/v1/chat/cache/stats` | 语义缓存统计 |
+**中文:** 将 `backend/.env.example` 复制为 `backend/.env` 并填入自己的值。仓库内所有值均为占位符。按需设置 `DATABASE_URL`、`SECRET_KEY` 和 LLM 提供商密钥（`OPENAI_API_KEY` 或 `DEEPSEEK_API_KEY`）；监控相关 DSN / token 可选。
 
-## 配置 LLM (DeepSeek / OpenAI)
+## Testing & CI / 测试与 CI
 
-编辑 `backend/.env`：
+**EN:** `cd backend && pytest -v` (34+ test cases). CI on push/PR to `main` runs Ruff lint, pytest against a PostgreSQL service, and a frontend build with Node 20. See `.github/workflows/ci.yml`.
 
-```ini
-# 使用 DeepSeek
-LLM_PROVIDER=deepseek
-DEEPSEEK_API_KEY=sk-你的key
-DEEPSEEK_API_BASE=https://api.deepseek.com/v1
-DEEPSEEK_MODEL=deepseek-chat
+**中文:** `cd backend && pytest -v`（34+ 个测试用例）。推送到 `main` 或向其提 PR 时，CI 会运行 Ruff 检查、连接 PostgreSQL 服务执行 pytest，并用 Node 20 构建前端。见 `.github/workflows/ci.yml`。
 
-# 或使用 OpenAI
-# LLM_PROVIDER=openai
-# OPENAI_API_KEY=sk-你的key
-```
+## Deployment / 部署
 
-不配置 API Key 时，对话功能会以结构化方式展示知识库检索结果，但不会生成智能回答。
+**EN:** Pushes to `main` trigger `.github/workflows/deploy.yml`: backend to Render, frontend to Vercel. Secrets are configured in the GitHub repository settings.
 
-## 测试
+**中文:** 推送到 `main` 会触发 `.github/workflows/deploy.yml`：后端部署到 Render，前端部署到 Vercel。密钥在 GitHub 仓库设置中配置。
 
-```bash
-cd backend
-source venv/bin/activate
-pytest -v
-```
+## Changelog / 更新记录
 
-## 技术栈
+> **EN:** Append one line per change; keep dates in ISO format. **中文:** 每次变更追加一行，日期使用 ISO 格式。
 
-- **后端**: FastAPI, SQLAlchemy, Pydantic, LangChain
-- **向量**: ChromaDB + TF-IDF (scikit-learn, 离线)
-- **前端**: Vue 3, Vite, Pinia, Axios, TailwindCSS v4
-- **LLM**: DeepSeek / OpenAI (可选, 带 SSE 流式)
-- **测试**: pytest, httpx (30+ 用例)
+| Date | Change / 变更 |
+|---|---|
+| 2026-11-27 | Bilingual README skeleton added / 添加中英双语 README 骨架 |
